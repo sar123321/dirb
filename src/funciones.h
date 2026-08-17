@@ -44,6 +44,11 @@ char *code2string(struct code *a, u_int v);
 void init_exts(void);
 char *uri_decode(char *uri);
 int compare_str(char *A, char *B);
+void fatal(const char *formato, ...);
+void aviso(const char *formato, ...);
+void *xmalloc(size_t size);
+int parse_int(const char *cadena, const char *opcion);
+void copia_param(char *destino, const char *origen, const char *opcion);
 // resume.c
 int mkpath(const char *s, mode_t mode);
 void dump(void);

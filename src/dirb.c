@@ -37,12 +37,16 @@ int main(int argc, char **argv) {
 
   strncpy(options.agente, AGENT_STRING, STRING_SIZE-1);
 
-  dirlist_current=(struct words *)malloc(sizeof(struct words));
+  dirlist_current=(struct words *)xmalloc(sizeof(struct words));
   memset(dirlist_current, 0, sizeof(struct words));
   dirlist_base=dirlist_current;
   dirlist_final=dirlist_current;
 
   curl=curl_easy_init();
+
+  if(curl==0) {
+    fatal("\n(!) FATAL: Error initializing libcurl\n");
+    }
 
   // Recepcion de parametros
 
@@ -56,13 +60,13 @@ int main(int argc, char **argv) {
     resume();
     }
 
-  strncpy(options.url_inicial, argv[1], STRING_SIZE-1);
+  copia_param(options.url_inicial, argv[1], "<url_base>");
 
   if(argc==2 || strncmp(argv[2], "-", 1)==0) {
     strncpy(options.mfile, "/usr/share/dirb/wordlists/common.txt", STRING_SIZE-1);
     optind+=1;
     } else {
-    strncpy(options.mfile, argv[2], STRING_SIZE-1);
+    copia_param(options.mfile, argv[2], "<wordlist_file(s)>");
     optind+=2;
     }
 
@@ -70,14 +74,14 @@ int main(int argc, char **argv) {
     switch(c) {
       case 'a':
         options.use_agent=1;
-        strncpy(options.agente, optarg, STRING_SIZE-1);
+        copia_param(options.agente, optarg, "-a");
         break;
       case 'c':
         options.use_cookie=1;
-        strncpy(options.cookie, optarg, STRING_SIZE-1);
+        copia_param(options.cookie, optarg, "-c");
         break;
       case 'd':
-        options.debuging=atoi(optarg);
+        options.debuging=parse_int(optarg, "-d");
         break;
       case 'f':
         options.finetunning=1;
@@ -87,14 +91,17 @@ int main(int argc, char **argv) {
         break;
       case 'h':
         options.use_vhost=1;
-        strncpy(options.vhost, optarg, STRING_SIZE-1);
+        copia_param(options.vhost, optarg, "-h");
         break;
       case 'H':
         if(options.add_header) {
+          if(strlen(options.header_string)+strlen(optarg)+1>STRING_SIZE-1) {
+            fatal("\n(!) FATAL: Value for '-H' is too long (max %d characters for all headers)\n", STRING_SIZE-1);
+            }
           strcat(options.header_string, "\n");
           strncat(options.header_string, optarg, STRING_SIZE-strlen(options.header_string)-2);
           } else {
-  	      strncpy(options.header_string, optarg, STRING_SIZE-1);
+  	      copia_param(options.header_string, optarg, "-H");
 	      }
         options.add_header++;
         break;
@@ -106,26 +113,26 @@ int main(int argc, char **argv) {
         break;
       case 'm':
         options.mutations_file=1;
-        strncpy(options.mutation_file, optarg, STRING_SIZE-1);
+        copia_param(options.mutation_file, optarg, "-m");
         break;
       case 'M':
         options.mutations_list=1;
-        strncpy(options.mutation_list, optarg, STRING_SIZE-1);
+        copia_param(options.mutation_list, optarg, "-M");
         break;
       case 'N':
-        options.ignore_nec=atoi(optarg);
+        options.ignore_nec=parse_int(optarg, "-N");
         break;
       case 'o':
         options.saveoutput=1;
-        strncpy(options.savefile, optarg, STRING_SIZE-1);
+        copia_param(options.savefile, optarg, "-o");
         break;
       case 'p':
         options.use_proxy=1;
-        strncpy(options.proxy, optarg, STRING_SIZE-1);
+        copia_param(options.proxy, optarg, "-p");
         break;
       case 'P':
         options.use_proxypass=1;
-        strncpy(options.proxypass_string, optarg, STRING_SIZE-1);
+        copia_param(options.proxypass_string, optarg, "-P");
         break;
       case 'r':
         options.dont_recurse=1;
@@ -144,7 +151,7 @@ int main(int argc, char **argv) {
         break;
       case 'u':
         options.use_pass=1;
-        strncpy(options.pass_string, optarg, STRING_SIZE-1);
+        copia_param(options.pass_string, optarg, "-u");
         break;
       case 'v':
         options.nothide=1;
@@ -154,18 +161,18 @@ int main(int argc, char **argv) {
         break;
       case 'x':
         options.extensions_file=1;
-        strncpy(options.exts_file, optarg, STRING_SIZE-1);
+        copia_param(options.exts_file, optarg, "-x");
         break;
       case 'X':
         options.extensions_list=1;
-        strncpy(options.exts_list, optarg, STRING_SIZE-1);
+        copia_param(options.exts_list, optarg, "-X");
         break;
       case 'z':
-        options.speed=(atoi(optarg)<=0)?0:atoi(optarg);
+        options.speed=parse_int(optarg, "-z");
+        if(options.speed<0) options.speed=0;
         break;
       default:
-        printf("\n(!) FATAL: Incorrect parameter\n");
-        exit(-1);
+        fatal("\n(!) FATAL: Incorrect parameter\n");
         break;
         }
       }

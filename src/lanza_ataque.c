@@ -65,7 +65,10 @@ void lanza_ataque(char *inicio, struct words *wordlist) {
     memset(tested_url, 0, STRING_SIZE);
     memset(location_temp, 0, STRING_SIZE);
     existant=1;
-    fflush(outfile);
+
+    if(options.saveoutput && fflush(outfile)!=0) {
+      fatal("\n(!) FATAL: Error writing output file: %s (%s)\n", options.savefile, strerror(errno));
+      }
 
 
     // Comprobamos si hay que dar otra vuelta

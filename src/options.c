@@ -34,9 +34,13 @@ void get_options(void) {
     fprintf(outfile, "\n");
     if(resuming) { resuming=0; fprintf(outfile, "(!) RESUMING...\n\n"); }
     fprintf(outfile, "OUTPUT_FILE: %s\n", options.savefile);
+
+    if(ferror(outfile)) {
+      fatal("\n(!) FATAL: Error writing output file: %s (%s)\n", options.savefile, strerror(errno));
+      }
     }
 
-  IMPRIME("START_TIME: %s", asctime(ptr));
+  IMPRIME("START_TIME: %s", ptr!=0 ? asctime(ptr) : "(unknown)\n");
   IMPRIME("URL_BASE: %s\n", options.url_inicial);
   IMPRIME("WORDLIST_FILES: %s\n", options.mfile);
 
@@ -211,6 +215,14 @@ void get_options(void) {
       }
 
     IMPRIME(" [NUM = %d]\n", exts_num);
+
+    if(exts_num==0) {
+      fatal("\n(!) FATAL: The extensions file is empty: %s\n", options.exts_file);
+      }
+
+    if(exts_num>MAX_EXTS) {
+      fatal("\n(!) FATAL: Too many extensions (max %d)\n", MAX_EXTS);
+      }
     }
 
   // -X
@@ -230,6 +242,10 @@ void get_options(void) {
       }
 
     IMPRIME(" [NUM = %d]\n", exts_num);
+
+    if(exts_num>MAX_EXTS) {
+      fatal("\n(!) FATAL: Too many extensions (max %d)\n", MAX_EXTS);
+      }
     }
 
   // -z

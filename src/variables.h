@@ -15,7 +15,7 @@ FILE *outfile;                    // Fichero de output
 CURL *curl;                       // Descriptor CURL
 struct opciones options;          // Array con las opciones recibidas del usuario
 
-struct result *nec[100];          // Array que almacena los NECs
+struct result *nec[MAX_EXTS];     // Array que almacena los NECs
 int contador;                     // Contador de palabras generadas
 int descargadas;                  // Numero de URLs descargadas
 int encontradas;                  // Numero de URLs encontradas
