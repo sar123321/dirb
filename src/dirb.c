@@ -37,8 +37,7 @@ int main(int argc, char **argv) {
 
   strncpy(options.agente, AGENT_STRING, STRING_SIZE-1);
 
-  dirlist_current=(struct words *)malloc(sizeof(struct words));
-  memset(dirlist_current, 0, sizeof(struct words));
+  dirlist_current=words_new();
   dirlist_base=dirlist_current;
   dirlist_final=dirlist_current;
 
@@ -164,8 +163,7 @@ int main(int argc, char **argv) {
         options.speed=(atoi(optarg)<=0)?0:atoi(optarg);
         break;
       default:
-        printf("\n(!) FATAL: Incorrect parameter\n");
-        exit(-1);
+        fatal("\n(!) FATAL: Incorrect parameter\n");
         break;
         }
       }
@@ -221,14 +219,21 @@ int main(int argc, char **argv) {
  *
  */
 
+void banner_to(FILE *fd) {
+
+  fprintf(fd, "\n");
+  fprintf(fd, "-----------------\n");
+  fprintf(fd, "DIRB v"VERSION"    \n");
+  fprintf(fd, "By The Dark Raver\n");
+  fprintf(fd, "-----------------\n");
+  fprintf(fd, "\n");
+
+}
+
+
 void banner(void) {
 
-  printf("\n");
-  printf("-----------------\n");
-  printf("DIRB v"VERSION"    \n");
-  printf("By The Dark Raver\n");
-  printf("-----------------\n");
-  printf("\n");
+  banner_to(stdout);
 
 }
 

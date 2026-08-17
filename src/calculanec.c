@@ -25,11 +25,9 @@ int get_necs(char *direccion){
 
   // Inicializamos
 
-  memset(initial_url, 0, STRING_SIZE);
-
   exts_current=exts_base;
 
-  strncpy(initial_url, direccion, STRING_SIZE-1);
+  str_copy(initial_url, direccion);
 
 
   // Bucle
@@ -52,8 +50,7 @@ int get_necs(char *direccion){
 
   exts_current=exts_base;
 
-  if(!options.silent_mode) printf("                                                                               \r");
-  fflush(stdout);
+  clear_line();
 
   return necs;
 
@@ -83,11 +80,10 @@ struct result *calcula_nec(char *direccion) {
 
   // Calculo del primer NEC
 
-  memset(url, 0, STRING_SIZE);
-  strncpy(url, direccion, STRING_SIZE-1);
+  str_copy(url, direccion);
 
-  strncat(rand_url1, exts_current->word, STRING_SIZE-1-strlen(rand_url1));
-  strncat(url, rand_url1, STRING_SIZE-1-strlen(url));
+  str_cat(rand_url1, exts_current->word);
+  str_cat(url, rand_url1);
 
   nec1=get_url(url);
 
@@ -117,11 +113,10 @@ struct result *calcula_nec(char *direccion) {
 
   // Calculo del segundo NEC
 
-  memset(url, 0, STRING_SIZE);
-  strncpy(url, direccion, STRING_SIZE-1);
+  str_copy(url, direccion);
 
-  strncat(rand_url2, exts_current->word, STRING_SIZE-1-strlen(rand_url2));
-  strncat(url, rand_url2, STRING_SIZE-1-strlen(url));
+  str_cat(rand_url2, exts_current->word);
+  str_cat(url, rand_url2);
 
   nec2=get_url(url);
 

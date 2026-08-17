@@ -58,7 +58,7 @@ retry:
 
     if(options.use_vhost) {
     strncpy(host_header, "Host: ", 6);
-    strncat(host_header, options.vhost, STRING_SIZE-1-strlen(host_header));
+    str_cat(host_header, options.vhost);
       slist = curl_slist_append(slist, host_header);
       curl_easy_setopt(curl, CURLOPT_HTTPHEADER, slist);
       }
@@ -110,7 +110,7 @@ retry:
     if(options.debuging>3) printf("[+++] get_url() error: %d\n", estructura.estado);
 
     if(errores>=MAX_FAILS) {
-      if(!options.silent_mode) printf("                                                                               \r");
+      clear_line();
       IMPRIME("\n(!) FATAL: Too many errors connecting to host\n");
       IMPRIME("    (Possible cause: %s)\n", error2message[estructura.estado].desc);
       dump();
