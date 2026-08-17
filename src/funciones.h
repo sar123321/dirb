@@ -11,6 +11,7 @@
 /* Funciones */
 // dirb.c
 void banner(void);
+void banner_to(FILE *fd);
 void ayuda(void);
 // get_url.c
 struct result get_url(char *resp_url);
@@ -29,6 +30,21 @@ struct words *crea_wordlist_fich(char *fichero);
 struct words *crea_extslist(char *lista);
 int count_words(struct words *list);
 // utils.c
+void fatal(const char *fmt, ...);
+FILE *open_file(const char *file, const char *mode, const char *desc);
+int term_columns(void);
+void clear_line(void);
+void str_copy(char *dst, const char *src);
+void str_cat(char *dst, const char *src);
+int is_http_url(const char *url);
+char *uri_path(char *url);
+int next_token(char **list, char *token);
+struct words *words_new(void);
+struct words *words_add(struct words *node, const char *word);
+struct words *words_tail(struct words *base);
+int words_print(struct words *base);
+void words_debug(int level, const char *caller, const char *label, struct words *base);
+struct words *words_from_file(const char *file, const char *desc, struct words *current, int skip_blanks, int *count);
 void limpia_url(char *limpia);
 void barra(char *barr);
 void guardadir(char *direccion);

@@ -26,17 +26,11 @@ void lanza_ataque(char *inicio, struct words *wordlist) {
   char url_base[STRING_SIZE];
   int character;
   int exts_pos;
-  struct winsize ws;
   int columns;
 
   // Inicializamos
 
-  if(ioctl(0,TIOCGWINSZ,&ws)!=0) {
-    columns=79;
-    } else {
-	columns=ws.ws_col-1;
-	if(options.debuging>2) printf("[++] lanza_ataque() COLUMNS: %d\n", columns);
-	}
+  columns=term_columns();
 
   next_dir=0;
   alert=0;
@@ -45,8 +39,7 @@ void lanza_ataque(char *inicio, struct words *wordlist) {
   exts_current=exts_base;
   exts_pos=0;
 
-  memset(url_base, 0, STRING_SIZE);
-  strncpy(url_base, inicio, STRING_SIZE-1);
+  str_copy(url_base, inicio);
   character=0;
 
 
@@ -85,11 +78,10 @@ void lanza_ataque(char *inicio, struct words *wordlist) {
 
         //elimina_dup_addr(dirlist_current); (!) En teoria no debe haber duplicados
 
-        memset(url_base, 0, STRING_SIZE);
-        strncpy(url_base, dirlist_current->word, STRING_SIZE-1);
+        str_copy(url_base, dirlist_current->word);
         limpia_url(url_base);
 
-        if(!options.silent_mode) printf("%*c\r", columns, ' ');
+        clear_line();
         IMPRIME("\n---- Entering directory: %s ----\n", url_base);
 
 		get_necs(url_base);
@@ -171,18 +163,18 @@ void lanza_ataque(char *inicio, struct words *wordlist) {
 
     // Concatenamos la extension correspondiente
 
-    strncat(tested_word, exts_current->word, STRING_SIZE-1-strlen(tested_word));
+    str_cat(tested_word, exts_current->word);
 
     exts_current=exts_current->siguiente;
 
-    if(options.debuging>3) if(!options.silent_mode) printf("%*c\r", columns, ' ');
+    if(options.debuging>3) clear_line();
     if(options.debuging>3) printf("[+++] lanza_ataque() PALABRA: %s\n", tested_word);
 
 
     // Generamos la URL y la limpiamos
 
     strncpy(tested_url, url_base, STRING_SIZE-1);
-    strncat(tested_url, tested_word, STRING_SIZE-1-strlen(tested_url));
+    str_cat(tested_url, tested_word);
     limpia_url(tested_word);
 
 
@@ -198,7 +190,7 @@ void lanza_ataque(char *inicio, struct words *wordlist) {
     if(options.debuging>3) printf("[+++] lanza_ataque() ESTADO: %d\n", tested_estruct.estado);
 
     descargadas++;
-    if(!options.silent_mode) printf("%*c\r", columns, ' ');
+    clear_line();
     if(!options.silent_mode) printf("--> Testing: %.*s\r", columns-13, tested_estruct.url);
     if(!options.silent_mode) fflush(stdout);
 
@@ -210,7 +202,7 @@ void lanza_ataque(char *inicio, struct words *wordlist) {
     character=kbhit();
 
     if(character=='n') {
-      if(!options.silent_mode) printf("%*c\r", columns, ' ');
+      clear_line();
       IMPRIME("+ Going to next directory.\n");
       next_dir=1;
       }
@@ -218,7 +210,7 @@ void lanza_ataque(char *inicio, struct words *wordlist) {
     // Comprobamos si se ha pulsado la tecla q
 
     if(character=='q') {
-      if(!options.silent_mode) printf("%*c\r", columns, ' ');
+      clear_line();
       IMPRIME("+ Dumping session state and Quitting.\n");
       dump();
       cierre();
@@ -228,7 +220,7 @@ void lanza_ataque(char *inicio, struct words *wordlist) {
     // Comprobamos si se ha pulsado la tecla r
 
     if(character=='r') {
-      if(!options.silent_mode) printf("%*c\r", columns, ' ');
+      clear_line();
       IMPRIME("+ Remaining scan stats:\n");
       IMPRIME("Words: %d | Directories: %d\n", count_words(wordlist) * exts_num, count_words(dirlist_current));
       }
@@ -269,8 +261,7 @@ void lanza_ataque(char *inicio, struct words *wordlist) {
 
           // Comprobamos si es un directorio
 
-          memset(tested_url2, 0, STRING_SIZE);
-          strncpy(tested_url2, tested_estruct.url, STRING_SIZE-1);
+          str_copy(tested_url2, tested_estruct.url);
           barra(tested_url2);
 
           if(options.debuging>3) printf("[+++] lanza_ataque() Direcroty_compare: '%s' - '%s'\n", tested_estruct.location, tested_url2);
@@ -287,7 +278,7 @@ void lanza_ataque(char *inicio, struct words *wordlist) {
         alert++;
 
         if(alert>MAX_ALERT) {
-          if(!options.silent_mode) printf("%*c\r", columns, ' ');
+          clear_line();
           IMPRIME("(!) WARNING: All responses for this directory seem to be CODE = %d.\n", tested_estruct.codigo_http);
           IMPRIME("    (Use mode '-w' if you want to scan it anyway)\n");
           if(options.exitonwarn) {
@@ -297,8 +288,7 @@ void lanza_ataque(char *inicio, struct words *wordlist) {
             }
           }
 
-        memset(tested_url2, 0, STRING_SIZE);
-        strncpy(tested_url2, tested_estruct.url, STRING_SIZE-1);
+        str_copy(tested_url2, tested_estruct.url);
         memset(&tested_estruct2, 0, sizeof(struct result));
 
         if(strncmp(tested_url2+strlen(tested_url2)-1, "\x2f", 1)==0) {
@@ -344,7 +334,7 @@ void lanza_ataque(char *inicio, struct words *wordlist) {
     if(existant && tested_estruct.codigo_http!=options.default_nec && tested_estruct.codigo_http!=options.ignore_nec) {
 
       encontradas++;
-      if(!options.silent_mode) printf("%*c\r", columns, ' ');
+      clear_line();
       IMPRIME("+ %s (CODE:%d|SIZE:%d)\n", tested_estruct.url, tested_estruct.codigo_http, tested_estruct.body_size);
       //code2string(code2message, tested_estruct.codigo_http)
 
@@ -393,7 +383,7 @@ void lanza_ataque(char *inicio, struct words *wordlist) {
       alert_found++;
 
       if(alert_found>MAX_ALERT) {
-        if(!options.silent_mode) printf("%*c\r", columns, ' ');
+        clear_line();
         IMPRIME("(!) WARNING: Too many responses for this directory seem to be FOUND.\n");
         IMPRIME("    (Something is going wrong - Try Other Scan Mode)\n");
 		IMPRIME("    (Use mode '-w' if you want to scan it anyway)\n");
@@ -409,7 +399,7 @@ void lanza_ataque(char *inicio, struct words *wordlist) {
 	  // Opcion -v, mostrar todo
 
       if(options.nothide) {
-        if(!options.silent_mode) printf("%*c\r", columns, ' ');
+        clear_line();
         IMPRIME("+ %s (CODE:%d|SIZE:%d)\n", tested_estruct.url, tested_estruct.codigo_http, tested_estruct.body_size);
 
         if(options.print_location && strlen(tested_estruct.location)) {

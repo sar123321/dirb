@@ -15,17 +15,13 @@
  */
 
 struct words *crea_wordlist(char *ficheros) {
-  FILE *file;
   struct words *current;
-  char cbuffer[STRING_SIZE];
   char current_file[STRING_SIZE];
-  char *apunt;
 
 
   // Inicializamos
 
-  current=(struct words *)malloc(sizeof(struct words));
-  memset(current, 0, sizeof(struct words));
+  current=words_new();
   wordlist_base=current;
   contador=0;
 
@@ -35,58 +31,9 @@ struct words *crea_wordlist(char *ficheros) {
 
   // Bucle de generacion de wordlist
 
-  while(strlen(ficheros)) {
+  while(next_token(&ficheros, current_file)) {
 
-    // Separamos la lista de ficheros
-
-    strncpy(current_file, ficheros, STRING_SIZE-1);
-
-    apunt=(char *)strchr(current_file, ',');
-
-    if(apunt!=0) *apunt='\0';
-
-    ficheros=ficheros+strlen(current_file)+1;
-
-    // Abrimos el fichero
-
-    if((file=fopen(current_file, "r"))==0) {
-      IMPRIME("\n(!) FATAL: Error opening wordlist file: %s\n", current_file);
-      exit(-1);
-      }
-
-    // Bucle por cada fichero
-
-    while(!feof(file)) {
-
-      // Inicializamos
-
-      memset(cbuffer, 0, STRING_SIZE);
-
-
-      // Leemos y limpiamos
-
-      if(fgets(cbuffer, STRING_SIZE-1, file)==0) {
-        if(options.debuging>4) printf("[++++] crea_wordlist() Ending the parse of file: %s\n", current_file);
-        break;
-        }
-
-      //limpiamos
-      limpia_url(cbuffer);
-
-      //comentario
-      if(cbuffer[0]=='#') cbuffer[0]='\0';
-
-      if(strlen(cbuffer)) {
-        strncpy(current->word, cbuffer, STRING_SIZE-1);
-        contador++;
-        current->siguiente=(struct words *)malloc(sizeof(struct words));
-        memset(current->siguiente, 0, sizeof(struct words));
-        current=current->siguiente;
-        }
-
-      }
-
-    fclose(file);
+    current=words_from_file(current_file, "wordlist file", current, 1, &contador);
 
     }
 
@@ -97,8 +44,7 @@ struct words *crea_wordlist(char *ficheros) {
 
   elimina_dupwords(wordlist_base);
 
-  if(!options.silent_mode) printf("                                                                               \r");
-  fflush(stdout);
+  clear_line();
   IMPRIME("GENERATED WORDS: %d\n", contador);
 
   if(contador>BIGWORDLIST) {
@@ -118,63 +64,21 @@ struct words *crea_wordlist(char *ficheros) {
  */
 
 struct words *crea_wordlist_fich(char *fichero) {
-  FILE *file;
-  char cbuffer[STRING_SIZE];
-  struct words *ecurrent;
   struct words *ebase;
 
 
   // Inicializamos
 
-  ecurrent=(struct words *)malloc(sizeof(struct words));
-  memset(ecurrent, 0, sizeof(struct words));
-  memset(cbuffer, 0, STRING_SIZE);
-  ebase=ecurrent;
+  ebase=words_new();
 
 
   // Abrimos el fichero y creamos su lista
 
-  if((file=fopen(fichero, "r"))==0) {
-  IMPRIME("\n(!) FATAL: Error opening words file: %s\n", fichero);
-  exit(-1);
-  }
-
-
-  while(!feof(file)) {
-
-  memset(cbuffer, 0, STRING_SIZE);
-
-  // Leemos y limpiamos
-
-  if(fgets(cbuffer, STRING_SIZE-1, file)==0) {
-      if(options.debuging>4) printf("[++++] crea_wordlist_fich() Ending the parse of file: %s\n", fichero);
-      break;
-      }
-
-    limpia_url(cbuffer);
-
-    // Metemos en la lista
-
-    strncpy(ecurrent->word, cbuffer, STRING_SIZE-1);
-
-    if(options.debuging>5) printf("[+++++] crea_wordlist_fich() ADD_WORD: %s\n", ecurrent->word);
-
-    ecurrent->siguiente=(struct words *)malloc(sizeof(struct words));
-    ecurrent=ecurrent->siguiente;
-    memset(ecurrent, 0, sizeof(struct words));
-
-    }
+  words_from_file(fichero, "words file", ebase, 0, 0);
 
   elimina_dupwords(ebase);
 
-  ecurrent=ebase;
-
-  while(ecurrent->siguiente!=0) {
-    if(options.debuging>5) printf("[+++++] crea_wordlist_fich() WORD: %s\n", ecurrent->word);
-    ecurrent=ecurrent->siguiente;
-    }
-
-  fclose(file);
+  words_debug(5, "crea_wordlist_fich", "WORD", ebase);
 
   return ebase;
 
@@ -191,49 +95,25 @@ struct words *crea_extslist(char *lista) {
   char cbuffer[STRING_SIZE];
   struct words *ecurrent;
   struct words *ebase;
-  char *apunt;
 
 
   // Inicializamos
 
-  ecurrent=(struct words *)malloc(sizeof(struct words));
-  memset(ecurrent, 0, sizeof(struct words));
-  memset(cbuffer, 0, STRING_SIZE);
+  ecurrent=words_new();
   ebase=ecurrent;
 
 
-  while(strlen(lista)) {
-
-    // Separamos la lista de extensiones
-
-    strncpy(cbuffer, lista, STRING_SIZE-1);
-
-    apunt=(char *)strchr(cbuffer, ',');
-
-    if(apunt!=0) *apunt='\0';
-
-    lista=lista+strlen(cbuffer)+1;
+  while(next_token(&lista, cbuffer)) {
 
     // Metemos en la lista
 
-    strncpy(ecurrent->word, cbuffer, STRING_SIZE-1);
-
-    if(options.debuging>5) printf("[+++++] crea_extslist() EXT: %s\n", ecurrent->word);
-
-    ecurrent->siguiente=(struct words *)malloc(sizeof(struct words));
-    ecurrent=ecurrent->siguiente;
-    memset(ecurrent, 0, sizeof(struct words));
+    ecurrent=words_add(ecurrent, cbuffer);
 
     }
 
   elimina_dupwords(ebase);
 
-  ecurrent=ebase;
-
-  while(ecurrent->siguiente!=0) {
-    if(options.debuging>5) printf("[+++++] crea_extslist() EXT: %s\n", ecurrent->word);
-    ecurrent=ecurrent->siguiente;
-    }
+  words_debug(5, "crea_extslist", "EXT", ebase);
 
   return ebase;
 

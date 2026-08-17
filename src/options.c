@@ -26,12 +26,7 @@ void get_options(void) {
     printf("OUTPUT_FILE: %s\n", options.savefile);
     outfile=abrir_file(options.savefile);
 
-    fprintf(outfile, "\n");
-    fprintf(outfile, "-----------------\n");
-    fprintf(outfile, "DIRB v"VERSION"    \n");
-    fprintf(outfile, "By The Dark Raver\n");
-    fprintf(outfile, "-----------------\n");
-    fprintf(outfile, "\n");
+    banner_to(outfile);
     if(resuming) { resuming=0; fprintf(outfile, "(!) RESUMING...\n\n"); }
     fprintf(outfile, "OUTPUT_FILE: %s\n", options.savefile);
     }
@@ -97,16 +92,10 @@ void get_options(void) {
   // -m
 
   if(options.mutations_file==1) {
-    struct words *s_current;
 
     IMPRIME("MUTATION_FILE: %s | ", options.mutation_file);
 
-    s_current=crea_wordlist_fich(options.mutation_file);
-
-    while(s_current->siguiente!=0) {
-      IMPRIME("(%s)", s_current->word);
-      s_current=s_current->siguiente;
-      }
+    words_print(crea_wordlist_fich(options.mutation_file));
 
     IMPRIME("\n");
     }
@@ -114,16 +103,10 @@ void get_options(void) {
   // -M
 
   if(options.mutations_list==1) {
-    struct words *s_current;
 
     IMPRIME("MUTATION_LIST: (%s) | ", options.mutation_list);
 
-    s_current=crea_extslist(options.mutation_list);
-
-    while(s_current->siguiente!=0) {
-      IMPRIME("(%s)", s_current->word);
-      s_current=s_current->siguiente;
-      }
+    words_print(crea_extslist(options.mutation_list));
 
     IMPRIME("\n");
     }
@@ -197,18 +180,12 @@ void get_options(void) {
   // -x
 
   if(options.extensions_file==1) {
-    struct words *exts_current;
 
     IMPRIME("EXTENSIONS_FILE: %s | ", options.exts_file);
 
     exts_base=crea_wordlist_fich(options.exts_file);
-    exts_current=exts_base;
 
-    while(exts_current->siguiente!=0) {
-      IMPRIME("(%s)", exts_current->word);
-      exts_current=exts_current->siguiente;
-      exts_num++;
-      }
+    exts_num+=words_print(exts_base);
 
     IMPRIME(" [NUM = %d]\n", exts_num);
     }
@@ -216,18 +193,12 @@ void get_options(void) {
   // -X
 
   if(options.extensions_list==1) {
-    struct words *exts_current;
 
     IMPRIME("EXTENSIONS_LIST: (%s) | ", options.exts_list);
 
     exts_base=crea_extslist(options.exts_list);
-    exts_current=exts_base;
 
-    while(exts_current->siguiente!=0) {
-      IMPRIME("(%s)", exts_current->word);
-      exts_current=exts_current->siguiente;
-      exts_num++;
-      }
+    exts_num+=words_print(exts_base);
 
     IMPRIME(" [NUM = %d]\n", exts_num);
     }
