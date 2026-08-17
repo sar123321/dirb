@@ -32,11 +32,15 @@ void limpia_url(char *limpia) {
  */
 
 void barra(char *barr) {
+  size_t len;
 
-  if(barr[strlen(barr)-1]=='/') {
+  len=strlen(barr);
+
+  if(len && barr[len-1]=='/') {
     if(options.debuging>5) printf("[+++++] barra() LAST = 0x2F\n");
-    } else {
-    strncat(barr, "\x2f", 1);
+    } else if(len<STRING_SIZE-1) {
+    barr[len]='/';
+    barr[len+1]='\0';
     }
 
 }
@@ -145,6 +149,8 @@ FILE *abrir_file(char *file) {
 int location_cmp(char *A, char *B) {
   int result=0;
   char *ptr=0;
+  char *decoded_a=0;
+  char *decoded_b=0;
 
   if(strncmp(A, "http://", 7)==0 || strncmp(A, "https://", 8)==0) {
     ptr=(char *)strchr(A, '/');
@@ -155,7 +161,9 @@ int location_cmp(char *A, char *B) {
     if(ptr!=0) A=ptr+1;
     }
 
-  if(options.debuging>4) printf("[++++] location_cmp() A[%d]: '%s'\n", strlen(A), uri_decode(A));
+  decoded_a=uri_decode(A);
+
+  if(options.debuging>4) printf("[++++] location_cmp() A[%d]: '%s'\n", strlen(A), decoded_a);
 
   if(strncmp(B, "http://", 7)==0 || strncmp(B, "https://", 8)==0) {
     ptr=(char *)strchr(B, '/');
@@ -166,9 +174,14 @@ int location_cmp(char *A, char *B) {
     if(ptr!=0) B=ptr+1;
     }
 
-  if(options.debuging>4) printf("[++++] location_cmp() B[%d]: '%s'\n", strlen(B), uri_decode(B));
+  decoded_b=uri_decode(B);
 
-  result=strncmp(uri_decode(A), uri_decode(B), strlen(A)>strlen(B) ? strlen(A) : strlen(B));
+  if(options.debuging>4) printf("[++++] location_cmp() B[%d]: '%s'\n", strlen(B), decoded_b);
+
+  result=strncmp(decoded_a, decoded_b, strlen(A)>strlen(B) ? strlen(A) : strlen(B));
+
+  free(decoded_a);
+  free(decoded_b);
 
   if(options.debuging>4) printf("[++++] location_cmp() RESULT: %d (%d)\n", result, strlen(A)>strlen(B) ? strlen(A) : strlen(B));
 
@@ -186,7 +199,6 @@ void location_clean(char *cleaned, char *toelim) {
   char *ptr=0, *ptr2=0;
   char *A=cleaned;
   int remain;
-  char tmpstr[STRING_SIZE];
 
   if(options.debuging>3) printf("[+++] location_clean() TOCLEAN: %s | TOELIM: %s\n", cleaned, toelim);
 
@@ -206,8 +218,7 @@ void location_clean(char *cleaned, char *toelim) {
 	ptr2=(char *)strchr(ptr, '?');
 	if(ptr2==0) ptr2=cleaned+strlen(cleaned);
     remain=cleaned+strlen(cleaned)-ptr2;
-	strncpy(tmpstr, ptr2, remain);
-	strncpy(ptr, tmpstr, remain);
+	memmove(ptr, ptr2, remain);
     memset(ptr+remain, 0, 1);
     }
 
@@ -216,8 +227,7 @@ void location_clean(char *cleaned, char *toelim) {
   if(ptr!=0) {
     ptr2=ptr+strlen(toelim);
 	remain=cleaned+strlen(cleaned)-ptr2;
-    strncpy(tmpstr, ptr2, remain);
-    strncpy(ptr, tmpstr, remain);
+    memmove(ptr, ptr2, remain);
     memset(ptr+remain, 0, 1);
     }
 
@@ -371,31 +381,36 @@ void init_exts(void) {
  */
 
 char *uri_decode(char *uri) {
-  int i=0;
-  int ptr=0;
+  size_t i=0;
+  size_t ptr=0;
+  size_t len;
   char *decoded;
   char hexa[3];
-  char code;
+  unsigned int code;
 
-  decoded=(char *)malloc(strlen(uri)+1);
+  len=strlen(uri);
 
-  for(i=0;i<strlen(uri);i++) {
+  decoded=(char *)malloc(len+1);
 
-    switch(*(uri+i)) {
-      case '%':
-        memset(hexa, 0, 3);
-        sprintf(hexa, "%c%c", *(uri+i+1), *(uri+i+2));
-        i+=2;
-        //printf("HEXA: %s\n", hexa);
-        sscanf(hexa, "%x", (int *)&code);
-        //printf("CODE: %c\n", code);
-        *(decoded+ptr)=code;
-        ptr++;
-        break;
-      default:
-        *(decoded+ptr)=*(uri+i);
-        ptr++;
-        break;
+  if(decoded==0) {
+    printf("\n(!) FATAL: Out of memory\n");
+    exit(-1);
+    }
+
+  for(i=0;i<len;i++) {
+
+    if(*(uri+i)=='%' && i+2<len && isxdigit((unsigned char)*(uri+i+1)) && isxdigit((unsigned char)*(uri+i+2))) {
+      hexa[0]=*(uri+i+1);
+      hexa[1]=*(uri+i+2);
+      hexa[2]='\0';
+      code=0;
+      sscanf(hexa, "%x", &code);
+      *(decoded+ptr)=(char)code;
+      ptr++;
+      i+=2;
+      } else {
+      *(decoded+ptr)=*(uri+i);
+      ptr++;
       }
 
     }
@@ -415,7 +430,7 @@ char *uri_decode(char *uri) {
 int compare_str(char *A, char *B) {
   int i=0;
 
-  for(i=0; i<strlen(A); i++) {
+  for(i=0; A[i]!='\0' && B[i]!='\0'; i++) {
 	if(A[i]!=B[i]) return i;
     }
 

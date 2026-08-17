@@ -20,6 +20,7 @@ size_t get_body(void *ptr, size_t size, size_t nmemb, void *stream);
 void lanza_ataque(char *url_base, struct words *wordlist);
 // options.c
 void get_options(void);
+void check_exts_num(void);
 // calculanec.c
 int get_necs(char *direccion);
 struct result *calcula_nec(char *direccion);

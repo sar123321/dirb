@@ -34,7 +34,7 @@ int get_necs(char *direccion){
 
   // Bucle
 
-  for(exts_pos=0;exts_pos<exts_num;exts_pos++) {
+  for(exts_pos=0;exts_pos<exts_num && exts_pos<MAX_EXTS;exts_pos++) {
 
     nec[exts_pos]=calcula_nec(initial_url);
 

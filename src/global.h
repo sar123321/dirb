@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 #include <unistd.h>
 #include <time.h>
 #include <termios.h>
@@ -29,6 +30,7 @@
 #define AGENT_STRING  	"Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1)"
 #define MAX_ALERT   	100
 #define STRING_SIZE   	256
+#define MAX_EXTS    	100
 #define DUMP_TIMEOUT  	100
 
 #define DUMP_DIR    	".cache/dirb/resume"

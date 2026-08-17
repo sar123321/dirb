@@ -43,9 +43,12 @@ struct words *crea_wordlist(char *ficheros) {
 
     apunt=(char *)strchr(current_file, ',');
 
-    if(apunt!=0) *apunt='\0';
-
-    ficheros=ficheros+strlen(current_file)+1;
+    if(apunt!=0) {
+      *apunt='\0';
+      ficheros=ficheros+strlen(current_file)+1;
+      } else {
+      ficheros=ficheros+strlen(current_file);
+      }
 
     // Abrimos el fichero
 
@@ -210,9 +213,12 @@ struct words *crea_extslist(char *lista) {
 
     apunt=(char *)strchr(cbuffer, ',');
 
-    if(apunt!=0) *apunt='\0';
-
-    lista=lista+strlen(cbuffer)+1;
+    if(apunt!=0) {
+      *apunt='\0';
+      lista=lista+strlen(cbuffer)+1;
+      } else {
+      lista=lista+strlen(cbuffer);
+      }
 
     // Metemos en la lista
 
