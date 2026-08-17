@@ -17,6 +17,60 @@ int in_word;
 
 
 /*
+ * SETOPT: curl_easy_setopt abortando si libcurl rechaza la opcion
+ *
+ */
+
+#define SETOPT(opt, val) do { \
+  CURLcode setopt_res=curl_easy_setopt(curl, opt, val); \
+  if(setopt_res!=CURLE_OK) { \
+    fatal("\n(!) FATAL: Error setting libcurl option " #opt ": %s\n", curl_easy_strerror(setopt_res)); \
+    } \
+  } while(0)
+
+
+/*
+ * CURL_ERROR: Describe el resultado de una peticion fallida
+ *
+ */
+
+static const char *curl_error(CURLcode estado) {
+
+  if(estado==CURLE_OK) return "Server returned no HTTP status code";
+
+  return curl_easy_strerror(estado);
+
+}
+
+
+/*
+ * FATAL_SCAN: Guarda el estado del escaneo y aborta con un error
+ *
+ */
+
+static void fatal_scan(const char *formato, ...) {
+  va_list args;
+
+  fflush(stdout);
+
+  va_start(args, formato);
+  vfprintf(stderr, formato, args);
+  va_end(args);
+
+  if(options.saveoutput && outfile!=0) {
+    va_start(args, formato);
+    vfprintf(outfile, formato, args);
+    va_end(args);
+    }
+
+  dump();
+  cierre();
+  exit(-1);
+
+}
+
+
+/*
  * GET_URL: Descarga una URL y devuelve una estrcutra con el resultado
  *
  */
@@ -24,6 +78,7 @@ int in_word;
 struct result get_url(char *resp_url) {
   char host_header[STRING_SIZE];
   struct curl_slist *slist;
+  CURLcode info;
 
 
 // Inicializamos
@@ -47,59 +102,68 @@ retry:
 
 // Lanzamos la peticion
 
-  if(curl) {
+  if(curl==0) {
+    fatal("\n(!) FATAL: libcurl is not initialized\n");
+    }
 
-    curl_easy_setopt(curl, CURLOPT_URL, resp_url);
-    curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 1);
-    curl_easy_setopt(curl, CURLOPT_TIMEOUT, TIMEOUT);
-    curl_easy_setopt(curl, CURLOPT_USERAGENT, options.agente);
-    curl_easy_setopt(curl, CURLOPT_HEADERFUNCTION, get_header);
-    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, get_body);
+  SETOPT(CURLOPT_URL, resp_url);
+  SETOPT(CURLOPT_NOPROGRESS, 1);
+  SETOPT(CURLOPT_TIMEOUT, TIMEOUT);
+  SETOPT(CURLOPT_USERAGENT, options.agente);
+  SETOPT(CURLOPT_HEADERFUNCTION, get_header);
+  SETOPT(CURLOPT_WRITEFUNCTION, get_body);
 
-    if(options.use_vhost) {
+  if(options.use_vhost) {
     strncpy(host_header, "Host: ", 6);
     strncat(host_header, options.vhost, STRING_SIZE-1-strlen(host_header));
-      slist = curl_slist_append(slist, host_header);
-      curl_easy_setopt(curl, CURLOPT_HTTPHEADER, slist);
-      }
+    slist = curl_slist_append(slist, host_header);
+    if(slist==0) fatal("\n(!) FATAL: Out of memory building the request headers\n");
+    SETOPT(CURLOPT_HTTPHEADER, slist);
+    }
 
-    if(options.add_header) {
-      slist = curl_slist_append(slist, options.header_string);
-      curl_easy_setopt(curl, CURLOPT_HTTPHEADER, slist);
-      }
+  if(options.add_header) {
+    slist = curl_slist_append(slist, options.header_string);
+    if(slist==0) fatal("\n(!) FATAL: Out of memory building the request headers\n");
+    SETOPT(CURLOPT_HTTPHEADER, slist);
+    }
 
-    if(options.use_proxy) {
-      curl_easy_setopt(curl, CURLOPT_PROXY, options.proxy);
-      }
+  if(options.use_proxy) {
+    SETOPT(CURLOPT_PROXY, options.proxy);
+    }
 
-    if(options.use_proxypass) {
-    curl_easy_setopt(curl, CURLOPT_PROXYUSERPWD, options.proxypass_string);
-      }
+  if(options.use_proxypass) {
+    SETOPT(CURLOPT_PROXYUSERPWD, options.proxypass_string);
+    }
 
   if(options.use_pass) {
-      curl_easy_setopt(curl, CURLOPT_USERPWD, options.pass_string);
-      }
+    SETOPT(CURLOPT_USERPWD, options.pass_string);
+    }
 
-    if(options.use_cookie) {
-      curl_easy_setopt(curl, CURLOPT_COOKIE, options.cookie);
-      }
+  if(options.use_cookie) {
+    SETOPT(CURLOPT_COOKIE, options.cookie);
+    }
 
-    if(options.verify_ssl==0) {
-      curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0);
-      curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0);
-      //curl_easy_setopt(curl, CURLOPT_SSLVERSION, 3);
-      }
+  if(options.verify_ssl==0) {
+    SETOPT(CURLOPT_SSL_VERIFYPEER, 0);
+    SETOPT(CURLOPT_SSL_VERIFYHOST, 0);
+    //SETOPT(CURLOPT_SSLVERSION, 3);
+    }
 
 
-    estructura.estado=curl_easy_perform(curl);
+  estructura.estado=curl_easy_perform(curl);
 
-    curl_easy_getinfo(curl, CURLINFO_HTTP_CODE, &estructura.codigo_http);
+  info=curl_easy_getinfo(curl, CURLINFO_HTTP_CODE, &estructura.codigo_http);
 
-  } else {
+  if(info!=CURLE_OK) {
+    estructura.codigo_http=0;
+    if(options.debuging>3) printf("[+++] get_url() getinfo: %s\n", curl_easy_strerror(info));
+    }
 
-    if(options.debuging>3) printf("[+++] get_url() libcurl failed\n");
-
-  }
+  if(slist!=0) {
+    curl_easy_setopt(curl, CURLOPT_HTTPHEADER, NULL);
+    curl_slist_free_all(slist);
+    slist=0;
+    }
 
 
   /* Controlamos el resultado */
@@ -107,15 +171,12 @@ retry:
   if(estructura.codigo_http==0) {
     errores++;
 
-    if(options.debuging>3) printf("[+++] get_url() error: %d\n", estructura.estado);
+    if(options.debuging>3) printf("[+++] get_url() error: %s\n", curl_error(estructura.estado));
 
     if(errores>=MAX_FAILS) {
       if(!options.silent_mode) printf("                                                                               \r");
-      IMPRIME("\n(!) FATAL: Too many errors connecting to host\n");
-      IMPRIME("    (Possible cause: %s)\n", error2message[estructura.estado].desc);
-      dump();
-      cierre();
-      exit(-1);
+      fatal_scan("\n(!) FATAL: Too many errors connecting to host: %s\n"
+                 "    (Possible cause: %s)\n", resp_url, curl_error(estructura.estado));
       }
 
     goto retry;

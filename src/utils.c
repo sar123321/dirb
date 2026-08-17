@@ -32,9 +32,16 @@ void limpia_url(char *limpia) {
  */
 
 void barra(char *barr) {
+  size_t len;
 
-  if(barr[strlen(barr)-1]=='/') {
+  len=strlen(barr);
+
+  if(len==0) return;
+
+  if(barr[len-1]=='/') {
     if(options.debuging>5) printf("[+++++] barra() LAST = 0x2F\n");
+    } else if(len>=STRING_SIZE-1) {
+    aviso("(!) WARNING: URL too long to append an ending '/': %s\n", barr);
     } else {
     strncat(barr, "\x2f", 1);
     }
@@ -54,7 +61,7 @@ void guardadir(char *direccion) {
   options.recursion_level++;
   if(options.debuging>4) printf("[++++] guardadir() RECURSION_LEVEL: %d\n", options.recursion_level);
   strncpy(dirlist_final->word, direccion, STRING_SIZE-1);
-  dirlist_final->siguiente=(struct words *)malloc(sizeof(struct words));
+  dirlist_final->siguiente=(struct words *)xmalloc(sizeof(struct words));
   memset(dirlist_final->siguiente, 0, sizeof(struct words));
   dirlist_final=dirlist_final->siguiente;
   existant=0;
@@ -128,8 +135,7 @@ FILE *abrir_file(char *file) {
   */
 
   if((desc=fopen(file, "a"))==0) {
-    printf("\n(!) FATAL: Error opening output file: %s\n", file);
-    exit(-1);
+    fatal("\n(!) FATAL: Error opening output file: %s (%s)\n", file, strerror(errno));
     }
 
   return desc;
@@ -145,6 +151,8 @@ FILE *abrir_file(char *file) {
 int location_cmp(char *A, char *B) {
   int result=0;
   char *ptr=0;
+  char *decoded_a=0;
+  char *decoded_b=0;
 
   if(strncmp(A, "http://", 7)==0 || strncmp(A, "https://", 8)==0) {
     ptr=(char *)strchr(A, '/');
@@ -155,7 +163,9 @@ int location_cmp(char *A, char *B) {
     if(ptr!=0) A=ptr+1;
     }
 
-  if(options.debuging>4) printf("[++++] location_cmp() A[%d]: '%s'\n", strlen(A), uri_decode(A));
+  decoded_a=uri_decode(A);
+
+  if(options.debuging>4) printf("[++++] location_cmp() A[%zu]: '%s'\n", strlen(A), decoded_a);
 
   if(strncmp(B, "http://", 7)==0 || strncmp(B, "https://", 8)==0) {
     ptr=(char *)strchr(B, '/');
@@ -166,11 +176,16 @@ int location_cmp(char *A, char *B) {
     if(ptr!=0) B=ptr+1;
     }
 
-  if(options.debuging>4) printf("[++++] location_cmp() B[%d]: '%s'\n", strlen(B), uri_decode(B));
+  decoded_b=uri_decode(B);
 
-  result=strncmp(uri_decode(A), uri_decode(B), strlen(A)>strlen(B) ? strlen(A) : strlen(B));
+  if(options.debuging>4) printf("[++++] location_cmp() B[%zu]: '%s'\n", strlen(B), decoded_b);
 
-  if(options.debuging>4) printf("[++++] location_cmp() RESULT: %d (%d)\n", result, strlen(A)>strlen(B) ? strlen(A) : strlen(B));
+  result=strncmp(decoded_a, decoded_b, strlen(A)>strlen(B) ? strlen(A) : strlen(B));
+
+  if(options.debuging>4) printf("[++++] location_cmp() RESULT: %d (%zu)\n", result, strlen(A)>strlen(B) ? strlen(A) : strlen(B));
+
+  free(decoded_a);
+  free(decoded_b);
 
   return result;
 
@@ -206,6 +221,10 @@ void location_clean(char *cleaned, char *toelim) {
 	ptr2=(char *)strchr(ptr, '?');
 	if(ptr2==0) ptr2=cleaned+strlen(cleaned);
     remain=cleaned+strlen(cleaned)-ptr2;
+    if(remain<0 || remain>STRING_SIZE-1) {
+      aviso("(!) WARNING: Unable to clean Location header: %s\n", cleaned);
+      return;
+      }
 	strncpy(tmpstr, ptr2, remain);
 	strncpy(ptr, tmpstr, remain);
     memset(ptr+remain, 0, 1);
@@ -216,6 +235,10 @@ void location_clean(char *cleaned, char *toelim) {
   if(ptr!=0) {
     ptr2=ptr+strlen(toelim);
 	remain=cleaned+strlen(cleaned)-ptr2;
+    if(remain<0 || remain>STRING_SIZE-1) {
+      aviso("(!) WARNING: Unable to clean Location header: %s\n", cleaned);
+      return;
+      }
     strncpy(tmpstr, ptr2, remain);
     strncpy(ptr, tmpstr, remain);
     memset(ptr+remain, 0, 1);
@@ -236,9 +259,8 @@ void check_url(char *url) {
   if(options.debuging>4) printf("[++++] check_url() URL: %s\n", url);
 
   if(strncmp(url, "http://", 7)!=0 && strncmp(url, "https://", 8)!=0) {
-    printf("\n(!) FATAL: Invalid URL format: %s\n", url);
-    printf("    (Use: \"http://host/\" or \"https://host/\" for SSL)\n");
-    exit(-1);
+    fatal("\n(!) FATAL: Invalid URL format: %s\n"
+          "    (Use: \"http://host/\" or \"https://host/\" for SSL)\n", url);
     }
 
 }
@@ -272,19 +294,29 @@ char kbhit(void){
   char key = 0;
   static struct termios term;
 
-  tcgetattr(0, &term);
-  term.c_lflag &= ~ICANON;
-  tcsetattr(0, TCSANOW, &term);
+  if(tcgetattr(0, &term)==0) {
+    term.c_lflag &= ~ICANON;
+    if(tcsetattr(0, TCSANOW, &term)!=0 && options.debuging>3) printf("[+++] kbhit() tcsetattr: %s\n", strerror(errno));
+    } else {
+    if(options.debuging>3) printf("[+++] kbhit() tcgetattr: %s\n", strerror(errno));
+    return 0;
+    }
 
   tv.tv_sec = 0;
   tv.tv_usec = 0;
   FD_ZERO(&read_fd);
   FD_SET(0, &read_fd);
 
-  if(select(1, &read_fd, NULL, NULL, &tv) == -1) key = -1;
+  if(select(1, &read_fd, NULL, NULL, &tv) == -1) {
+    if(options.debuging>3) printf("[+++] kbhit() select: %s\n", strerror(errno));
+    return 0;
+    }
 
   if(FD_ISSET(0, &read_fd)) {
-    read(0, &key, 1);
+    if(read(0, &key, 1)<=0) {
+      if(options.debuging>3) printf("[+++] kbhit() read: %s\n", strerror(errno));
+      key = 0;
+      }
     } else {
   key = 0;
     }
@@ -310,10 +342,12 @@ void cierre(void) {
   if(!options.silent_mode) printf("                                                                               \r");
   IMPRIME("\n-----------------\n");
 
-  IMPRIME("END_TIME: %s", asctime(ptr));
+  IMPRIME("END_TIME: %s", ptr!=0 ? asctime(ptr) : "(unknown)\n");
   IMPRIME("DOWNLOADED: %d - FOUND: %d\n", descargadas, encontradas);
 
-  if(options.saveoutput) fclose(outfile);
+  if(options.saveoutput && fclose(outfile)!=0) {
+    fprintf(stderr, "\n(!) WARNING: Error writing output file: %s (%s)\n", options.savefile, strerror(errno));
+    }
 
   //curl_easy_cleanup(curl); // Segfaults on last cygwin :?
 
@@ -348,13 +382,13 @@ void init_exts(void) {
 
   if(exts_num==0) {
 
-    exts_current=(struct words *)malloc(sizeof(struct words));
+    exts_current=(struct words *)xmalloc(sizeof(struct words));
     memset(exts_current, 0, sizeof(struct words));
     exts_base=exts_current;
 
     strncpy(exts_current->word, "", 2);
 
-    exts_current->siguiente=(struct words *)malloc(sizeof(struct words));
+    exts_current->siguiente=(struct words *)xmalloc(sizeof(struct words));
     memset(exts_current->siguiente, 0, sizeof(struct words));
     exts_current=exts_current->siguiente;
 
@@ -371,25 +405,36 @@ void init_exts(void) {
  */
 
 char *uri_decode(char *uri) {
-  int i=0;
+  size_t i=0;
+  size_t len;
   int ptr=0;
   char *decoded;
   char hexa[3];
-  char code;
+  unsigned int code;
 
-  decoded=(char *)malloc(strlen(uri)+1);
+  len=strlen(uri);
 
-  for(i=0;i<strlen(uri);i++) {
+  decoded=(char *)xmalloc(len+1);
+
+  for(i=0;i<len;i++) {
 
     switch(*(uri+i)) {
       case '%':
+        // Una secuencia truncada o invalida se copia tal cual
+        if(i+2>=len) {
+          *(decoded+ptr)=*(uri+i);
+          ptr++;
+          break;
+          }
         memset(hexa, 0, 3);
         sprintf(hexa, "%c%c", *(uri+i+1), *(uri+i+2));
+        if(sscanf(hexa, "%x", &code)!=1) {
+          *(decoded+ptr)=*(uri+i);
+          ptr++;
+          break;
+          }
         i+=2;
-        //printf("HEXA: %s\n", hexa);
-        sscanf(hexa, "%x", (int *)&code);
-        //printf("CODE: %c\n", code);
-        *(decoded+ptr)=code;
+        *(decoded+ptr)=(char)code;
         ptr++;
         break;
       default:
@@ -413,12 +458,117 @@ char *uri_decode(char *uri) {
  */
 
 int compare_str(char *A, char *B) {
-  int i=0;
+  size_t i=0;
 
   for(i=0; i<strlen(A); i++) {
 	if(A[i]!=B[i]) return i;
     }
 
   return 0;
+
+}
+
+
+/*
+ * FATAL: Muestra un error irrecuperable por stderr y termina el programa
+ *
+ */
+
+void fatal(const char *formato, ...) {
+  va_list args;
+
+  fflush(stdout);
+
+  va_start(args, formato);
+  vfprintf(stderr, formato, args);
+  va_end(args);
+
+  if(options.saveoutput && outfile!=0) {
+    va_start(args, formato);
+    vfprintf(outfile, formato, args);
+    va_end(args);
+    fflush(outfile);
+    }
+
+  exit(-1);
+
+}
+
+
+/*
+ * AVISO: Muestra un aviso por stderr sin abortar el escaneo
+ *
+ */
+
+void aviso(const char *formato, ...) {
+  va_list args;
+
+  fflush(stdout);
+
+  va_start(args, formato);
+  vfprintf(stderr, formato, args);
+  va_end(args);
+
+  if(options.saveoutput && outfile!=0) {
+    va_start(args, formato);
+    vfprintf(outfile, formato, args);
+    va_end(args);
+    }
+
+}
+
+
+/*
+ * XMALLOC: malloc que aborta si no hay memoria disponible
+ *
+ */
+
+void *xmalloc(size_t size) {
+  void *ptr;
+
+  ptr=malloc(size);
+
+  if(ptr==0) {
+    fatal("\n(!) FATAL: Out of memory (requested %zu bytes)\n", size);
+    }
+
+  return ptr;
+
+}
+
+
+/*
+ * PARSE_INT: Convierte un parametro numerico abortando si no es valido
+ *
+ */
+
+int parse_int(const char *cadena, const char *opcion) {
+  char *end=0;
+  long value;
+
+  errno=0;
+  value=strtol(cadena, &end, 10);
+
+  if(end==cadena || *end!='\0' || errno==ERANGE || value<INT_MIN || value>INT_MAX) {
+    fatal("\n(!) FATAL: Invalid numeric value for option '%s': %s\n", opcion, cadena);
+    }
+
+  return (int)value;
+
+}
+
+
+/*
+ * COPIA_PARAM: Copia un parametro de usuario abortando si no cabe en el buffer
+ *
+ */
+
+void copia_param(char *destino, const char *origen, const char *opcion) {
+
+  if(strlen(origen)>STRING_SIZE-1) {
+    fatal("\n(!) FATAL: Value for '%s' is too long (max %d characters)\n", opcion, STRING_SIZE-1);
+    }
+
+  strncpy(destino, origen, STRING_SIZE-1);
 
 }

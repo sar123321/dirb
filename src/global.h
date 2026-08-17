@@ -8,6 +8,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdarg.h>
 #include <string.h>
 #include <unistd.h>
 #include <time.h>
@@ -17,6 +18,7 @@
 #include <curl/curl.h>
 #include <sys/ioctl.h>
 #include <errno.h>
+#include <limits.h>
 #include <libgen.h>
 #include "../config.h"
 
@@ -30,6 +32,7 @@
 #define MAX_ALERT   	100
 #define STRING_SIZE   	256
 #define DUMP_TIMEOUT  	100
+#define MAX_EXTS    	100
 
 #define DUMP_DIR    	".cache/dirb/resume"
 #define OPTIONS_DUMP  	".cache/dirb/resume/options.dump"

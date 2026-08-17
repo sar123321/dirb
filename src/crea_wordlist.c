@@ -24,7 +24,7 @@ struct words *crea_wordlist(char *ficheros) {
 
   // Inicializamos
 
-  current=(struct words *)malloc(sizeof(struct words));
+  current=(struct words *)xmalloc(sizeof(struct words));
   memset(current, 0, sizeof(struct words));
   wordlist_base=current;
   contador=0;
@@ -43,15 +43,17 @@ struct words *crea_wordlist(char *ficheros) {
 
     apunt=(char *)strchr(current_file, ',');
 
-    if(apunt!=0) *apunt='\0';
-
-    ficheros=ficheros+strlen(current_file)+1;
+    if(apunt!=0) {
+      *apunt='\0';
+      ficheros=ficheros+strlen(current_file)+1;
+      } else {
+      ficheros=ficheros+strlen(current_file);
+      }
 
     // Abrimos el fichero
 
     if((file=fopen(current_file, "r"))==0) {
-      IMPRIME("\n(!) FATAL: Error opening wordlist file: %s\n", current_file);
-      exit(-1);
+      fatal("\n(!) FATAL: Error opening wordlist file: %s (%s)\n", current_file, strerror(errno));
       }
 
     // Bucle por cada fichero
@@ -66,6 +68,9 @@ struct words *crea_wordlist(char *ficheros) {
       // Leemos y limpiamos
 
       if(fgets(cbuffer, STRING_SIZE-1, file)==0) {
+        if(ferror(file)) {
+          fatal("\n(!) FATAL: Error reading wordlist file: %s (%s)\n", current_file, strerror(errno));
+          }
         if(options.debuging>4) printf("[++++] crea_wordlist() Ending the parse of file: %s\n", current_file);
         break;
         }
@@ -79,14 +84,16 @@ struct words *crea_wordlist(char *ficheros) {
       if(strlen(cbuffer)) {
         strncpy(current->word, cbuffer, STRING_SIZE-1);
         contador++;
-        current->siguiente=(struct words *)malloc(sizeof(struct words));
+        current->siguiente=(struct words *)xmalloc(sizeof(struct words));
         memset(current->siguiente, 0, sizeof(struct words));
         current=current->siguiente;
         }
 
       }
 
-    fclose(file);
+    if(fclose(file)!=0) {
+      aviso("\n(!) WARNING: Error closing wordlist file: %s (%s)\n", current_file, strerror(errno));
+      }
 
     }
 
@@ -100,6 +107,10 @@ struct words *crea_wordlist(char *ficheros) {
   if(!options.silent_mode) printf("                                                                               \r");
   fflush(stdout);
   IMPRIME("GENERATED WORDS: %d\n", contador);
+
+  if(contador==0) {
+    fatal("\n(!) FATAL: The wordlist is empty: %s\n", options.mfile);
+    }
 
   if(contador>BIGWORDLIST) {
     IMPRIME("(!) WARNING: Wordlist is too large. This will take a long time to end.\n");
@@ -126,7 +137,7 @@ struct words *crea_wordlist_fich(char *fichero) {
 
   // Inicializamos
 
-  ecurrent=(struct words *)malloc(sizeof(struct words));
+  ecurrent=(struct words *)xmalloc(sizeof(struct words));
   memset(ecurrent, 0, sizeof(struct words));
   memset(cbuffer, 0, STRING_SIZE);
   ebase=ecurrent;
@@ -135,8 +146,7 @@ struct words *crea_wordlist_fich(char *fichero) {
   // Abrimos el fichero y creamos su lista
 
   if((file=fopen(fichero, "r"))==0) {
-  IMPRIME("\n(!) FATAL: Error opening words file: %s\n", fichero);
-  exit(-1);
+  fatal("\n(!) FATAL: Error opening words file: %s (%s)\n", fichero, strerror(errno));
   }
 
 
@@ -147,6 +157,9 @@ struct words *crea_wordlist_fich(char *fichero) {
   // Leemos y limpiamos
 
   if(fgets(cbuffer, STRING_SIZE-1, file)==0) {
+      if(ferror(file)) {
+        fatal("\n(!) FATAL: Error reading words file: %s (%s)\n", fichero, strerror(errno));
+        }
       if(options.debuging>4) printf("[++++] crea_wordlist_fich() Ending the parse of file: %s\n", fichero);
       break;
       }
@@ -159,7 +172,7 @@ struct words *crea_wordlist_fich(char *fichero) {
 
     if(options.debuging>5) printf("[+++++] crea_wordlist_fich() ADD_WORD: %s\n", ecurrent->word);
 
-    ecurrent->siguiente=(struct words *)malloc(sizeof(struct words));
+    ecurrent->siguiente=(struct words *)xmalloc(sizeof(struct words));
     ecurrent=ecurrent->siguiente;
     memset(ecurrent, 0, sizeof(struct words));
 
@@ -174,7 +187,9 @@ struct words *crea_wordlist_fich(char *fichero) {
     ecurrent=ecurrent->siguiente;
     }
 
-  fclose(file);
+  if(fclose(file)!=0) {
+    aviso("\n(!) WARNING: Error closing words file: %s (%s)\n", fichero, strerror(errno));
+    }
 
   return ebase;
 
@@ -196,7 +211,7 @@ struct words *crea_extslist(char *lista) {
 
   // Inicializamos
 
-  ecurrent=(struct words *)malloc(sizeof(struct words));
+  ecurrent=(struct words *)xmalloc(sizeof(struct words));
   memset(ecurrent, 0, sizeof(struct words));
   memset(cbuffer, 0, STRING_SIZE);
   ebase=ecurrent;
@@ -210,9 +225,12 @@ struct words *crea_extslist(char *lista) {
 
     apunt=(char *)strchr(cbuffer, ',');
 
-    if(apunt!=0) *apunt='\0';
-
-    lista=lista+strlen(cbuffer)+1;
+    if(apunt!=0) {
+      *apunt='\0';
+      lista=lista+strlen(cbuffer)+1;
+      } else {
+      lista=lista+strlen(cbuffer);
+      }
 
     // Metemos en la lista
 
@@ -220,7 +238,7 @@ struct words *crea_extslist(char *lista) {
 
     if(options.debuging>5) printf("[+++++] crea_extslist() EXT: %s\n", ecurrent->word);
 
-    ecurrent->siguiente=(struct words *)malloc(sizeof(struct words));
+    ecurrent->siguiente=(struct words *)xmalloc(sizeof(struct words));
     ecurrent=ecurrent->siguiente;
     memset(ecurrent, 0, sizeof(struct words));
 

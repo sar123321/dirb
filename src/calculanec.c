@@ -27,6 +27,10 @@ int get_necs(char *direccion){
 
   memset(initial_url, 0, STRING_SIZE);
 
+  if(exts_num>MAX_EXTS) {
+    fatal("\n(!) FATAL: Too many extensions (max %d)\n", MAX_EXTS);
+    }
+
   exts_current=exts_base;
 
   strncpy(initial_url, direccion, STRING_SIZE-1);
@@ -74,7 +78,7 @@ struct result *calcula_nec(char *direccion) {
 
   // Inicializamos
 
-  mynec=malloc(sizeof(struct result));
+  mynec=xmalloc(sizeof(struct result));
   memset(mynec, 0, sizeof(struct result));
 
   memset(&nec1, 0, sizeof(struct result));
