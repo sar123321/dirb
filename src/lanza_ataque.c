@@ -24,6 +24,7 @@ void lanza_ataque(char *inicio, struct words *wordlist) {
   int alert;
   char location_temp[STRING_SIZE];
   char url_base[STRING_SIZE];
+  size_t url_len;
   int character;
   int exts_pos;
   struct winsize ws;
@@ -301,10 +302,13 @@ void lanza_ataque(char *inicio, struct words *wordlist) {
         strncpy(tested_url2, tested_estruct.url, STRING_SIZE-1);
         memset(&tested_estruct2, 0, sizeof(struct result));
 
-        if(strncmp(tested_url2+strlen(tested_url2)-1, "\x2f", 1)==0) {
-          memcpy(tested_url2+strlen(tested_url2)-1, "_\x00", 2);
-          } else {
-          memcpy(tested_url2+strlen(tested_url2), "_\x00", 2);
+        url_len=strlen(tested_url2);
+
+        if(url_len && tested_url2[url_len-1]=='/') {
+          tested_url2[url_len-1]='_';
+          } else if(url_len<STRING_SIZE-1) {
+          tested_url2[url_len]='_';
+          tested_url2[url_len+1]='\0';
           }
 
         limpia_url(tested_url2);

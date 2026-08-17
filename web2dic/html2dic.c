@@ -33,7 +33,7 @@ int main(int argc, char **argv) {
 // Abriendo fichero
 
   fd=fopen(argv[1], "r");
-  if(fd<=0) {
+  if(fd==NULL) {
 	perror("fopen");
 	exit(-1); }
 

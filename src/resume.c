@@ -41,7 +41,7 @@ void dump(void) {
   asprintf(&dirlistpath, "%s/%s", home, DIRLIST_DUMP);
 
   if(stat(dumppath, &buffer)<0) {
-    if(mkpath(dumppath, S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH)<0) {
+    if(mkpath(dumppath, S_IRWXU)<0) {
       printf("\n(!) FATAL: Error creating resume directory: %s\n", DUMP_DIR);
       exit(-1);
       }
@@ -50,8 +50,11 @@ void dump(void) {
 
   // Volcamos la estructura options
 
+  // (La estructura options contiene credenciales, cookies y cabeceras)
+
   unlink(optionspath);
   dumpfile=abrir_file(optionspath);
+  fchmod(fileno(dumpfile), S_IRUSR | S_IWUSR);
   fwrite(&options, sizeof(struct opciones), 1, dumpfile);
   fclose(dumpfile);
 
@@ -60,6 +63,7 @@ void dump(void) {
 
   unlink(wordlistpath);
   dumpfile=abrir_file(wordlistpath);
+  fchmod(fileno(dumpfile), S_IRUSR | S_IWUSR);
   current=wordlist_base;
 
   while(current->siguiente!=0) {
@@ -76,6 +80,7 @@ void dump(void) {
 
   unlink(dirlistpath);
   dumpfile=abrir_file(dirlistpath);
+  fchmod(fileno(dumpfile), S_IRUSR | S_IWUSR);
   current=dirlist_current;
 
   while(current->siguiente!=0) {
@@ -87,6 +92,11 @@ void dump(void) {
 
   fclose(dumpfile);
 
+
+  free(dumppath);
+  free(optionspath);
+  free(wordlistpath);
+  free(dirlistpath);
 
 }
 

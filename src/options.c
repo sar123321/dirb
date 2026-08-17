@@ -9,6 +9,21 @@
 
 
 /*
+ * CHECK_EXTS_NUM: Comprueba que el numero de extensiones cabe en el array de NECs
+ *
+ */
+
+void check_exts_num(void) {
+
+  if(exts_num>MAX_EXTS) {
+    IMPRIME("\n(!) FATAL: Too many extensions: %d (Maximum is %d)\n", exts_num, MAX_EXTS);
+    exit(-1);
+    }
+
+}
+
+
+/*
  * OPTIONS: Maneja las opciones de usuario
  *
  */
@@ -211,6 +226,8 @@ void get_options(void) {
       }
 
     IMPRIME(" [NUM = %d]\n", exts_num);
+
+    check_exts_num();
     }
 
   // -X
@@ -230,6 +247,8 @@ void get_options(void) {
       }
 
     IMPRIME(" [NUM = %d]\n", exts_num);
+
+    check_exts_num();
     }
 
   // -z

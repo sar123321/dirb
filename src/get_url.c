@@ -17,6 +17,27 @@ int in_word;
 
 
 /*
+ * BUF_CONTAINS: Busca una cadena en un buffer que puede no estar terminado en NUL
+ *
+ */
+
+static int buf_contains(const void *buf, size_t len, const char *needle) {
+  const char *base=(const char *)buf;
+  size_t nlen=strlen(needle);
+  size_t i;
+
+  if(nlen==0 || len<nlen) return 0;
+
+  for(i=0;i<=len-nlen;i++) {
+    if(memcmp(base+i, needle, nlen)==0) return 1;
+    }
+
+  return 0;
+
+}
+
+
+/*
  * GET_URL: Descarga una URL y devuelve una estrcutra con el resultado
  *
  */
@@ -151,22 +172,32 @@ retry:
 size_t get_header(void *ptr, size_t size, size_t nmemb, void *stream) {
   int len;
   int i;
+  size_t copied;
+  char *value;
+  char header[STRING_SIZE];
 
 
   len=size*nmemb;
 
+  /* La cabecera que entrega libcurl no esta terminada en NUL */
+
+  copied=((size_t)len<STRING_SIZE-1)?(size_t)len:STRING_SIZE-1;
+  memcpy(header, ptr, copied);
+  header[copied]='\0';
+
   /* DEBUG */
 
   if(options.debuging>4) printf("[++++] get_header() LEN: %d\n", len);
-  if(options.debuging>6) printf("[++++++] get_header() HEADERS: %s\n", (char *)ptr);
+  if(options.debuging>6) printf("[++++++] get_header() HEADERS: %s\n", header);
 
 
   // Si tiene cabecera Location
 
-  if(strncasecmp(ptr, "Location: ", 10)==0 || strncasecmp(ptr, "Content-Location: ", 18)==0) {
-	if(strncasecmp(ptr, "Content-Location: ", 18)==0) ptr=ptr+8;
-	ptr=ptr+10;
-    strncpy(estructura.location, ptr, STRING_SIZE-1);
+  if(strncasecmp(header, "Location: ", 10)==0 || strncasecmp(header, "Content-Location: ", 18)==0) {
+	value=header;
+	if(strncasecmp(header, "Content-Location: ", 18)==0) value=value+8;
+	value=value+10;
+    strncpy(estructura.location, value, STRING_SIZE-1);
     limpia_url(estructura.location);
     if(options.debuging>3) printf("[+++] get_header() LOCATION = %s\n", estructura.location);
     }
@@ -174,8 +205,8 @@ size_t get_header(void *ptr, size_t size, size_t nmemb, void *stream) {
 
   // Si tiene cabecera Server
 
-  if(strncasecmp(ptr, "Server: ", 8)==0) {
-    strncpy(estructura.server,ptr+8,STRING_SIZE-1);
+  if(strncasecmp(header, "Server: ", 8)==0) {
+    strncpy(estructura.server,header+8,STRING_SIZE-1);
     if(options.debuging>3) printf("[+++] get_header() SERVER = %s", estructura.server);
     }
 
@@ -219,7 +250,7 @@ size_t get_body(void *ptr, size_t size, size_t nmemb, void *stream) {
 
   if(listable==-1) {
 
-    if(strstr(ptr, "Parent Directory")!=0 || strstr(ptr, "Up To ")!=0 || strstr(ptr, "Atrás A ")!=0 || strstr(ptr, "Al directorio pri")!=0 || strstr(ptr, "Directory Listing For")!=0) {
+    if(buf_contains(ptr, len, "Parent Directory") || buf_contains(ptr, len, "Up To ") || buf_contains(ptr, len, "Atrás A ") || buf_contains(ptr, len, "Al directorio pri") || buf_contains(ptr, len, "Directory Listing For")) {
     if(options.debuging>3) printf("[+++] get_body() Directory is listable\n");
     listable=1;
       }
